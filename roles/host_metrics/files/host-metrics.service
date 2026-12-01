@@ -1,0 +1,11 @@
+[Unit]
+Description=Host metrics app
+
+[Service]
+Type=exec
+WorkingDirectory=/opt/host-metrics
+ExecStart=/opt/host-metrics/.venv/bin/python /opt/host-metrics/app.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

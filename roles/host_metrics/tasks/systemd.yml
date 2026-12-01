@@ -1,0 +1,43 @@
+
+    - name: Create directory for app.py on the VM
+      ansible.builtin.file:
+        path: /opt/host-metrics
+        state: directory
+        mode: "0755"
+
+    - name: Copy app.py and requiremets.txt from host to the VM
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: /opt/host-metrics/{{ item }}
+        mode: "0644"
+      loop:
+        - app.py
+        - requirements.txt
+      notify: Restart host-metrics
+
+    - name: Install venv and dependencies
+      ansible.builtin.pip:
+        requirements: /opt/host-metrics/requirements.txt
+        virtualenv: /opt/host-metrics/.venv
+        virtualenv_command: /usr/bin/python3 -m venv
+      notify: Restart host-metrics
+
+    - name: Install systemd unit
+      become: true
+      ansible.builtin.copy:
+        src: host-metrics.service
+        dest: /etc/systemd/system/host-metrics.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart host-metrics
+
+    - name: Apply pending service changes
+      ansible.builtin.meta: flush_handlers
+
+    - name: Ensure the service is running and starts at boot
+      become: true
+      ansible.builtin.systemd_service:
+        name: host-metrics.service
+        state: started
+        enabled: true

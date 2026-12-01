@@ -1,0 +1,52 @@
+- name: Install python dependency for Docker module
+  ansible.builtin.dnf:
+    name: python3-requests
+    state: present
+
+- name: Start Docker and enable it at boot
+  ansible.builtin.systemd_service:
+    name: docker.service
+    state: started
+    enabled: true
+
+- name: Create the Docker build directory
+  ansible.builtin.file:
+    path: /opt/host-metrics-docker
+    state: directory
+    mode: "0755"
+
+- name: Copy build files to server
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/opt/host-metrics-docker/{{ item }}"
+    mode: "0644"
+  loop:
+    - Dockerfile
+    - app.py
+    - requirements.txt
+
+- name: Calculate image tag from build files
+  ansible.builtin.set_fact:
+    host_metrics_image_tag: "{{ build_contents | to_json | hash('sha256') }}"
+  vars:
+    build_contents:
+      - "{{ lookup('ansible.builtin.file', role_path ~ '/files/Dockerfile', rstrip=false) }}"
+      - "{{ lookup('ansible.builtin.file', role_path ~ '/files/app.py', rstrip=false) }}"
+      - "{{ lookup('ansible.builtin.file', role_path ~ '/files/requirements.txt', rstrip=false) }}"
+
+- name: Build the app image
+  community.docker.docker_image_build:
+    name: host-metrics
+    tag: "{{ host_metrics_image_tag }}"
+    path: /opt/host-metrics-docker
+    rebuild: never
+
+- name: Run the app container
+  community.docker.docker_container:
+    name: host-metrics
+    image: "host-metrics:{{ host_metrics_image_tag }}"
+    state: started
+    pull: never
+    restart_policy: unless-stopped
+    published_ports:
+      - "127.0.0.1:8081:8080"

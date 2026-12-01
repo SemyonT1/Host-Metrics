@@ -1,0 +1,8 @@
+- name: Choosing deployment mode
+  ansible.builtin.assert:
+    that:
+      - host_metrics_mode in ['systemd', 'docker']
+
+- name: Run deployment tasks
+  ansible.builtin.include_tasks: "{{ host_metrics_mode }}.yml"
+

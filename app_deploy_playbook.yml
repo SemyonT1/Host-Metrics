@@ -1,0 +1,12 @@
+- name: Deploy app
+  hosts: servers
+  become: true
+  gather_facts: false
+  
+  vars:
+    host_metrics_mode: systemd
+
+  roles:
+    - host_metrics
+
+
