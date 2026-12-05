@@ -2,3 +2,7 @@
 .venv/
 __pycache__/
 *.pyc
+terraform.tfstate*
+*.cfg
+.terraform/
+

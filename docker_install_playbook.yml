@@ -1,0 +1,31 @@
+- name: Prepare Rocky Linux for Docker deployments
+  hosts: servers
+  become: true
+
+  tasks:
+    - name: Add the official Docker repository
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/rocky/docker-ce.repo
+        dest: /etc/yum.repos.d/docker-ce.repo
+        mode: "0644"
+
+    - name: Import the Docker RPM signing key
+      ansible.builtin.rpm_key:
+        key: https://download.docker.com/linux/rocky/gpg
+        fingerprint: "060A 61C5 1B55 8A7F 742B 77AA C52F EB6B 621E 9F35"
+        state: present
+
+    - name: Install Docker Engine and Buildx
+      ansible.builtin.dnf:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+        state: present
+
+    - name: Start Docker and enable it at boot
+      ansible.builtin.systemd_service:
+        name: docker.service
+        state: started
+        enabled: true
