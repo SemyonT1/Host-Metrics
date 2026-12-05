@@ -2,6 +2,29 @@
 
 Python-сервис, который определяет окружение запуска и публикует метрики Prometheus. Ansible разворачивает его на Rocky Linux двумя способами: как службу systemd или как контейнер Docker
 
+## Структура проекта
+
+```text
+host-metrics/
+├── .gitignore
+├── README.md
+├── app_deploy_playbook.yml
+├── inventory.example.ini
+└── roles/
+    └── host_metrics/
+        ├── files/
+        │   ├── Dockerfile
+        │   ├── app.py
+        │   ├── host-metrics.service
+        │   └── requirements.txt
+        ├── handlers/
+        │   └── main.yml
+        └── tasks/
+            ├── docker.yml
+            ├── main.yml
+            └── systemd.yml
+```
+
 ## Требования
 
 - ВМ с Rocky Linux 10, Python 3, SSH.
@@ -35,7 +58,7 @@ ansible -i inventory.ini servers -m ansible.builtin.ping \
 Выполнить на хосте из каталога репозитория:
 
 ```bash
-ansible-playbook -i inventory.ini playbook.yml -K \
+ansible-playbook -i inventory.ini app_deploy_playbook.yml -K \
   --private-key ~/.ssh/rocky_server
 ```
 
@@ -58,7 +81,7 @@ curl http://127.0.0.1:8080/
 
 ```bash
 ansible-galaxy collection install community.docker
-ansible-playbook -i inventory.ini playbook.yml -K \
+ansible-playbook -i inventory.ini app_deploy_playbook.yml -K \
   --private-key ~/.ssh/rocky_server \
   -e host_metrics_mode=docker
 ```
